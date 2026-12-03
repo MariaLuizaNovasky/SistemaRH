@@ -14,6 +14,7 @@ import type { ApprovalStatus, TimeAdjustment, TimePunch, TimePunchKind, WorkSche
 const DocumentExportDialog = lazy(() => import('../components/documents/DocumentExportDialog'))
 
 type TimeTab = 'mirror' | 'calendar' | 'adjustments' | 'schedules' | 'history'
+type PunchEntryTab = 'register' | 'search'
 interface TimeRow {
   id: string
   employeeName: string
@@ -49,6 +50,8 @@ function TimeManagementPage() {
   const { can } = useAuth()
   const [documentExportOpen, setDocumentExportOpen] = useState(false)
   const [tab, setTab] = useState<TimeTab>('mirror')
+  const [punchEntryTab, setPunchEntryTab] = useState<PunchEntryTab>('register')
+  const [employeeSearch, setEmployeeSearch] = useState('')
   const [competence, setCompetence] = useState('2026-12')
   const [selectedEmployeeId, setSelectedEmployeeId] = useState('employee-008')
   const [adjustmentOpen, setAdjustmentOpen] = useState(false)
@@ -58,6 +61,14 @@ function TimeManagementPage() {
   const [notice, setNotice] = useState('')
   const today = todayISO()
   const activeEmployees = data.employees.filter((employee) => employee.status === 'ATIVO')
+  const normalizedEmployeeSearch = employeeSearch.trim().toLocaleLowerCase('pt-BR')
+  const employeeSearchResults = normalizedEmployeeSearch
+    ? activeEmployees.filter((employee) => (
+      `${employee.name} ${employee.registration ?? ''}`
+        .toLocaleLowerCase('pt-BR')
+        .includes(normalizedEmployeeSearch)
+    ))
+    : []
   const selectedEmployee = data.employees.find((employee) => employee.id === selectedEmployeeId)
   const todayPunch = data.timePunches.find((record) => record.employeeId === selectedEmployeeId && record.date === today)
   const lastKind = todayPunch?.punches.at(-1)?.kind
@@ -270,12 +281,47 @@ function TimeManagementPage() {
       <div className="module-demo-note" role="note"><i className="bi bi-info-circle" aria-hidden="true" />Marcações e saldos são demonstrativos; valide jornada, horas extras e regras aplicáveis antes de uso real.</div>
       <section className="module-section">
         <div className="module-section-header"><div><h2>Registrar ponto</h2><p>{formatDate(today)} · Horários de demonstração</p></div><StatusBadge tone={todayPunch ? 'success' : 'neutral'}>{todayPunch ? `${todayPunch.punches.length} marcações` : 'Sem marcações hoje'}</StatusBadge></div>
-        <div className="module-section-content module-toolbar">
-          <SelectField label="Colaborador" value={selectedEmployeeId} onChange={(event) => setSelectedEmployeeId(event.target.value)} options={activeEmployees.map((employee) => ({ value: employee.id, label: `${employee.name} · ${employee.department}` }))} />
+        <nav className="module-settings-nav" role="tablist" aria-label="Registrar ou pesquisar colaborador">
+          <button type="button" role="tab" aria-selected={punchEntryTab === 'register'} aria-controls="punch-register-panel" onClick={() => setPunchEntryTab('register')}>Registrar marcação</button>
+          <button type="button" role="tab" aria-selected={punchEntryTab === 'search'} aria-controls="punch-search-panel" onClick={() => setPunchEntryTab('search')}>Pesquisar colaborador</button>
+        </nav>
+        <div className="module-section-content module-toolbar" id="punch-register-panel" role="tabpanel" hidden={punchEntryTab !== 'register'}>
+          <SelectField label="Colaborador" value={selectedEmployeeId} onChange={(event) => setSelectedEmployeeId(event.target.value)} options={activeEmployees.map((employee) => ({ value: employee.id, label: `${employee.name} · ${employee.registration || 'Sem matrícula'} · ${employee.department}` }))} />
           <div className="module-toolbar-actions">
             {nextPunch && <Button variant="primary" icon="bi-clock" disabled={isPeriodClosed} onClick={() => recordPunch(nextPunch)}>{statusText(nextPunch)}</Button>}
             {todayPunch?.punches.map((punch, index) => <span className="module-status-line" key={`${punch.kind}-${index}`}><i className="bi bi-check2-circle" aria-hidden="true" />{statusText(punch.kind)} {punch.time}</span>)}
           </div>
+        </div>
+        <div className="module-section-content" id="punch-search-panel" role="tabpanel" hidden={punchEntryTab !== 'search'}>
+          <TextField
+            label="Pesquisar por nome ou matrícula"
+            placeholder="Digite o nome ou a matrícula..."
+            value={employeeSearch}
+            onChange={(event) => setEmployeeSearch(event.target.value)}
+          />
+          {normalizedEmployeeSearch ? employeeSearchResults.length > 0 ? (
+            <ul className="module-employee-search-results">
+              {employeeSearchResults.map((employee) => (
+                <li key={employee.id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedEmployeeId(employee.id)
+                      setPunchEntryTab('register')
+                      setEmployeeSearch('')
+                    }}
+                  >
+                    <strong>{employee.name}</strong>
+                    <span>{employee.registration || 'Matrícula não cadastrada'} · {employee.department}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="module-employee-search-empty" role="status">Nenhum colaborador ativo encontrado com esse nome ou matrícula.</p>
+          ) : (
+            <p className="module-employee-search-empty">Digite um nome ou número de matrícula para pesquisar.</p>
+          )}
         </div>
       </section>
       {notice && <div className="module-notice" role="status"><span><i className="bi bi-check-circle" aria-hidden="true" /> {notice}</span><Button variant="quiet" size="sm" icon="bi-x" aria-label="Dispensar mensagem" onClick={() => setNotice('')} /></div>}

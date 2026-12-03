@@ -7,6 +7,7 @@ import { useDemoData } from '../../context/DemoDataContext'
 import type { EmployeeFormValues, EmployeeRecord } from '../../types/employee'
 
 interface EmployeeFormDraft {
+  registration: string
   name: string
   cpf: string
   sex: EmployeeFormValues['sex']
@@ -23,9 +24,28 @@ interface EmployeeFormDraft {
 
 type EmployeeFormErrors = Partial<Record<keyof EmployeeFormDraft, string>>
 
-function createDraft(employee: EmployeeRecord | null): EmployeeFormDraft {
+function nextRegistration(employees: EmployeeRecord[]) {
+  const registrations = new Set(
+    employees.map((item) => item.registration?.trim().toLocaleUpperCase('pt-BR')).filter(Boolean),
+  )
+  let number = employees.length + 101
+  let registration = `RH-${String(number).padStart(4, '0')}`
+
+  while (registrations.has(registration.toLocaleUpperCase('pt-BR'))) {
+    number += 1
+    registration = `RH-${String(number).padStart(4, '0')}`
+  }
+
+  return registration
+}
+
+function createDraft(employee: EmployeeRecord | null, employees: EmployeeRecord[]): EmployeeFormDraft {
+  const registration = employee?.registration?.trim()
+    || nextRegistration(employees.filter((item) => item.id !== employee?.id))
+
   if (!employee) {
     return {
+      registration,
       name: '',
       cpf: '',
       sex: 'OUTRO',
@@ -42,6 +62,7 @@ function createDraft(employee: EmployeeRecord | null): EmployeeFormDraft {
   }
 
   return {
+    registration,
     name: employee.name,
     cpf: employee.cpf,
     sex: employee.sex,
@@ -74,17 +95,17 @@ interface EmployeeFormDialogProps {
 
 function EmployeeFormDialog({ open, employee, onClose, onSave }: EmployeeFormDialogProps) {
   const { data } = useDemoData()
-  const [draft, setDraft] = useState<EmployeeFormDraft>(() => createDraft(employee))
+  const [draft, setDraft] = useState<EmployeeFormDraft>(() => createDraft(employee, data.employees))
   const [errors, setErrors] = useState<EmployeeFormErrors>({})
   const activeDepartments = data.departments.filter((department) => department.status === 'ACTIVE')
   const activePositions = data.positions.filter((position) => position.status === 'ACTIVE')
 
   useEffect(() => {
     if (open) {
-      setDraft(createDraft(employee))
+      setDraft(createDraft(employee, data.employees))
       setErrors({})
     }
-  }, [employee, open])
+  }, [data.employees, employee, open])
 
   function updateField<K extends keyof EmployeeFormDraft>(field: K, value: EmployeeFormDraft[K]) {
     setDraft((current) => ({ ...current, [field]: value }))
@@ -94,9 +115,17 @@ function EmployeeFormDialog({ open, employee, onClose, onSave }: EmployeeFormDia
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const nextErrors: EmployeeFormErrors = {}
+    const registration = draft.registration.trim()
     const cpfDigits = draft.cpf.replace(/\D/g, '')
     const salaryValue = Number(draft.baseSalary.replace(',', '.'))
 
+    if (!registration) nextErrors.registration = 'Informe a matrícula.'
+    else if (data.employees.some((item) => (
+      item.id !== employee?.id
+      && item.registration?.trim().toLocaleUpperCase('pt-BR') === registration.toLocaleUpperCase('pt-BR')
+    ))) {
+      nextErrors.registration = 'Já existe um colaborador com esta matrícula.'
+    }
     if (!draft.name.trim()) nextErrors.name = 'Informe o nome completo.'
     if (cpfDigits.length !== 11) nextErrors.cpf = 'O CPF demonstrativo deve conter 11 dígitos.'
     if (!draft.birthDate) nextErrors.birthDate = 'Informe a data de nascimento.'
@@ -115,6 +144,7 @@ function EmployeeFormDialog({ open, employee, onClose, onSave }: EmployeeFormDia
 
     onSave({
       ...draft,
+      registration,
       name: draft.name.trim(),
       cpf: formatCpf(draft.cpf),
       position: draft.position.trim(),
@@ -145,6 +175,15 @@ function EmployeeFormDialog({ open, employee, onClose, onSave }: EmployeeFormDia
           title="Identificação"
           description="Dados pessoais usados para identificar o cadastro."
         >
+          <TextField
+            label="Matrícula"
+            name="registration"
+            value={draft.registration}
+            onChange={(event) => updateField('registration', event.target.value)}
+            error={errors.registration}
+            hint="Gerada automaticamente; pode ser ajustada."
+            required
+          />
           <TextField
             label="Nome completo"
             name="name"

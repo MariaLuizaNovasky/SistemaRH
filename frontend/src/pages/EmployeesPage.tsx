@@ -161,11 +161,9 @@ function EmployeesPage() {
       }
       setNotice(`Cadastro de ${values.name} atualizado.`)
     } else {
-      const nextNumber = employees.length + 101
       const newEmployee: EmployeeRecord = {
         ...values,
         id: window.crypto.randomUUID(),
-        registration: `RH-${String(nextNumber).padStart(4, '0')}`,
         terminationDate: null,
         status: 'ATIVO',
         bankName: 'Não informado',

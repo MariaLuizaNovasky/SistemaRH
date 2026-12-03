@@ -32,6 +32,6 @@ export interface EmployeeRecord {
 
 export type EmployeeFormValues = Pick<
   EmployeeRecord,
-  'name' | 'cpf' | 'sex' | 'maritalStatus' | 'birthDate' | 'hireDate' |
+  'registration' | 'name' | 'cpf' | 'sex' | 'maritalStatus' | 'birthDate' | 'hireDate' |
   'position' | 'department' | 'profile' | 'baseSalary' | 'email' | 'phone'
 >
