@@ -29,7 +29,7 @@ public class TelaLogin extends JFrame {
 	    tfLogin = new JTextField(5);
 	    pfSenha = new JPasswordField(5);
 	    lbSenha = new JLabel("Senha:");
-	    lbLogin = new JLabel("Login:");
+	    lbLogin = new JLabel("Matrícula:");
 	    btLogar = new JButton("Logar");
 	    btCancelar = new JButton("Cancelar");
 
@@ -60,7 +60,7 @@ public class TelaLogin extends JFrame {
 	                JOptionPane.showMessageDialog(null, "Login realizado com sucesso!\nBem-vindo, " + funcionario.getNome());
 	                MenuPrincipal.abrir(funcionario); 
 	                
-	                frame.dispose(); 
+	                dispose();
 	            } else {
 	                JOptionPane.showMessageDialog(null, "Login ou Senha incorretas!");
 	            }

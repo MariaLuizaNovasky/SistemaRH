@@ -33,7 +33,7 @@ public class Main {
         System.out.print("Informe o cargo: ");
         String cargo = scanner.nextLine();
 
-        System.out.print("Informe o perfil (ADMIN / OPERACIONAL / USUARIO): ");
+        System.out.print("Informe o perfil (ADMIN / OPERACIONAL): ");
         Perfil perfil = Perfil.valueOf(scanner.nextLine().toUpperCase());
 
         System.out.print("Informe o salário base: ");
@@ -47,7 +47,19 @@ public class Main {
         );
 
         FuncionarioDAO dao = new FuncionarioDAO();
-        dao.salvar(funcionario);
+        java.io.Console console = System.console();
+        if (console != null) {
+            char[] senha = console.readPassword("Senha (pressione Enter para cadastrar sem login): ");
+            if (senha != null) {
+                funcionario.setSenha(new String(senha));
+                java.util.Arrays.fill(senha, '\0');
+            }
+        }
+        if (dao.salvar(funcionario)) {
+            System.out.println("Funcionário cadastrado. Matrícula: " + funcionario.getMatricula());
+        } else {
+            System.err.println("Cadastro não concluído.");
+        }
 
         scanner.close();
     }

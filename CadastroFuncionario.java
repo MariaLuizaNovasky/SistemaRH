@@ -35,7 +35,7 @@ public class CadastroFuncionario {
 			    System.out.print("Informe o cargo: ");
 			    String cargo = scanner.nextLine();
 
-			    System.out.print("Informe o perfil (ADMIN / OPERACIONAL / USUARIO / GESTOR): ");
+			    System.out.print("Informe o perfil (ADMIN / OPERACIONAL): ");
 			    Perfil perfil = Perfil.valueOf(scanner.nextLine().toUpperCase());
 
 			    System.out.print("Informe o salário base: ");

@@ -5,138 +5,71 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class FolhaPontoDAO {
-
     public boolean salvar(FolhaPonto folha) {
-        Connection connection = Bd.conectar();
-        if (connection == null) return false;
-
-        try {
-            String select = "SELECT id FROM folhaponto WHERE matricula = ? AND mesReferencia = ? AND anoReferencia = ?";
-            PreparedStatement check = connection.prepareStatement(select);
-            check.setLong(1, folha.getFuncionario().getMatricula());
-            check.setInt(2, folha.getMesReferencia());
-            check.setInt(3, folha.getAnoReferencia());
-            ResultSet rs = check.executeQuery();
-
-            if (rs.next()) {
-                int id = rs.getInt("id");
-                String update = "UPDATE folhaponto SET horasTrabalhadas = ?, horasExtras = ?, horasNegativas = ?, saldoHoras = ? WHERE id = ?";
-                PreparedStatement stmt = connection.prepareStatement(update);
-                stmt.setDouble(1, folha.getHorasTrabalhadas());
-                stmt.setDouble(2, folha.getHorasExtras());
-                stmt.setDouble(3, folha.getHorasNegativas());
-                stmt.setDouble(4, folha.getSaldoHoras());
-                stmt.setInt(5, id);
-                stmt.executeUpdate();
-                stmt.close();
-                System.out.println("Folha atualizada com sucesso.");
-            } else {
-                String insert = "INSERT INTO folhaponto (matricula, mesReferencia, anoReferencia, horasTrabalhadas, horasExtras, horasNegativas, saldoHoras) VALUES (?, ?, ?, ?, ?, ?, ?)";
-                PreparedStatement stmt = connection.prepareStatement(insert);
-                stmt.setInt(1, folha.getFuncionario().getMatricula());
-                stmt.setInt(2, folha.getMesReferencia());
-                stmt.setInt(3, folha.getAnoReferencia());
-                stmt.setDouble(4, folha.getHorasTrabalhadas());
-                stmt.setDouble(5, folha.getHorasExtras());
-                stmt.setDouble(6, folha.getHorasNegativas());
-                stmt.setDouble(7, folha.getSaldoHoras());
-                stmt.executeUpdate();
-                stmt.close();
-                System.out.println("Folha inserida com sucesso.");
-            }
-
-            rs.close();
-            check.close();
-            connection.close();
-            return true;
-
+        String sql = """
+            INSERT INTO folhaponto (matricula, mes_referencia, ano_referencia, horas_trabalhadas,
+                                    horas_extras, horas_negativas, saldo_horas)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
+            ON CONFLICT (matricula, ano_referencia, mes_referencia) DO UPDATE
+            SET horas_trabalhadas = excluded.horas_trabalhadas, horas_extras = excluded.horas_extras,
+                horas_negativas = excluded.horas_negativas, saldo_horas = excluded.saldo_horas
+            """;
+        try (Connection con = Bd.conectar(); PreparedStatement stmt = con.prepareStatement(sql)) {
+            stmt.setInt(1, folha.getFuncionario().getMatricula());
+            stmt.setInt(2, folha.getMesReferencia());
+            stmt.setInt(3, folha.getAnoReferencia());
+            stmt.setDouble(4, folha.getHorasTrabalhadas());
+            stmt.setDouble(5, folha.getHorasExtras());
+            stmt.setDouble(6, folha.getHorasNegativas());
+            stmt.setDouble(7, folha.getSaldoHoras());
+            return stmt.executeUpdate() == 1;
         } catch (SQLException e) {
-            System.out.println("Erro ao salvar folha ponto: " + e.getMessage());
+            System.err.println("Não foi possível salvar a folha de ponto.");
             return false;
         }
     }
 
     public FolhaPonto buscarPorMesAno(int matricula, int mes, int ano) {
-        Connection connection = Bd.conectar();
-        if (connection == null) return null;
-
-        try {
-            String sql = "SELECT * FROM folhaponto WHERE matricula = ? AND mesReferencia = ? AND anoReferencia = ?";
-            PreparedStatement stmt = connection.prepareStatement(sql);
+        String sql = "SELECT * FROM folhaponto WHERE matricula = ? AND mes_referencia = ? AND ano_referencia = ?";
+        try (Connection con = Bd.conectar(); PreparedStatement stmt = con.prepareStatement(sql)) {
             stmt.setInt(1, matricula);
             stmt.setInt(2, mes);
             stmt.setInt(3, ano);
-            ResultSet rs = stmt.executeQuery();
-
-            if (rs.next()) {
-                FolhaPonto folha = new FolhaPonto();
-                folha.setId(rs.getInt("id"));
-                folha.setMesReferencia(rs.getInt("mesReferencia"));
-                folha.setAnoReferencia(rs.getInt("anoReferencia"));
-                folha.setHorasTrabalhadas(rs.getDouble("horasTrabalhadas"));
-                folha.setHorasExtras(rs.getDouble("horasExtras"));
-                folha.setHorasNegativas(rs.getDouble("horasNegativas"));
-                folha.setSaldoHoras(rs.getDouble("saldoHoras"));
-
-                Funcionario funcionario = Funcionario();
-                funcionario.setMatricula(rs.getInt("matricula"));
-                folha.setFuncionario(funcionario);
-
-                return folha;
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next() ? ler(rs) : null;
             }
-
-            rs.close();
-            stmt.close();
-            connection.close();
-
         } catch (SQLException e) {
-            System.out.println("Erro ao buscar folha ponto: " + e.getMessage());
+            System.err.println("Não foi possível consultar a folha de ponto.");
+            return null;
         }
-
-        return null;
     }
 
-    public Funcionario Funcionario() {
-        return new Funcionario();
-    }
-
-
-	public List<FolhaPonto> listarPorFuncionario(int matricula) {
+    public List<FolhaPonto> listarPorFuncionario(int matricula) {
         List<FolhaPonto> lista = new ArrayList<>();
-        Connection connection = Bd.conectar();
-        if (connection == null) return lista;
-
-        try {
-            String sql = "SELECT * FROM folhaponto WHERE matricula = ? ORDER BY anoReferencia DESC, mesReferencia DESC";
-            PreparedStatement stmt = connection.prepareStatement(sql);
+        String sql = "SELECT * FROM folhaponto WHERE matricula = ? ORDER BY ano_referencia DESC, mes_referencia DESC";
+        try (Connection con = Bd.conectar(); PreparedStatement stmt = con.prepareStatement(sql)) {
             stmt.setInt(1, matricula);
-            ResultSet rs = stmt.executeQuery();
-
-            while (rs.next()) {
-                FolhaPonto folha = new FolhaPonto();
-                folha.setId(rs.getInt("id"));
-                folha.setMesReferencia(rs.getInt("mesReferencia"));
-                folha.setAnoReferencia(rs.getInt("anoReferencia"));
-                folha.setHorasTrabalhadas(rs.getDouble("horasTrabalhadas"));
-                folha.setHorasExtras(rs.getDouble("horasExtras"));
-                folha.setHorasNegativas(rs.getDouble("horasNegativas"));
-                folha.setSaldoHoras(rs.getDouble("saldoHoras"));
-
-                Funcionario funcionario = Funcionario();
-                funcionario.setMatricula(rs.getInt("matricula"));
-                folha.setFuncionario(funcionario);
-
-                lista.add(folha);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) lista.add(ler(rs));
             }
-
-            rs.close();
-            stmt.close();
-            connection.close();
-
         } catch (SQLException e) {
-            System.out.println("Erro ao listar histórico da folha ponto: " + e.getMessage());
+            System.err.println("Não foi possível listar o histórico da folha de ponto.");
         }
-        
         return lista;
+    }
+
+    private static FolhaPonto ler(ResultSet rs) throws SQLException {
+        FolhaPonto folha = new FolhaPonto();
+        folha.setId(rs.getInt("id"));
+        folha.setMesReferencia(rs.getInt("mes_referencia"));
+        folha.setAnoReferencia(rs.getInt("ano_referencia"));
+        folha.setHorasTrabalhadas(rs.getDouble("horas_trabalhadas"));
+        folha.setHorasExtras(rs.getDouble("horas_extras"));
+        folha.setHorasNegativas(rs.getDouble("horas_negativas"));
+        folha.setSaldoHoras(rs.getDouble("saldo_horas"));
+        Funcionario funcionario = new Funcionario();
+        funcionario.setMatricula(rs.getInt("matricula"));
+        folha.setFuncionario(funcionario);
+        return folha;
     }
 }

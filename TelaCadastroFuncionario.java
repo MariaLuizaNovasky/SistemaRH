@@ -1,8 +1,6 @@
 package RH;
 
 import javax.swing.*;
-import java.awt.*;
-import java.awt.event.*;
 import java.time.LocalDate;
 
 public class TelaCadastroFuncionario extends JFrame {
@@ -10,7 +8,8 @@ public class TelaCadastroFuncionario extends JFrame {
 	 * 
 	 */
 	private static final long serialVersionUID = -4237051599414045887L;
-	private JTextField tfNome, tfCpf, tfDataNasc, tfAdmissao, tfDemissao, tfCargo, tfSalario, tfSenha;
+	private JTextField tfNome, tfCpf, tfDataNasc, tfAdmissao, tfDemissao, tfCargo, tfSalario;
+    private JPasswordField tfSenha;
     private JComboBox<String> cbSexo, cbEstadoCivil, cbPerfil;
     private JButton btSalvar, btCancelar;
 
@@ -80,7 +79,7 @@ public class TelaCadastroFuncionario extends JFrame {
         JLabel lbPerfil = new JLabel("Perfil:");
         lbPerfil.setBounds(20, 300, 100, 25);
         add(lbPerfil);
-        cbPerfil = new JComboBox<>(new String[]{"ADMIN", "OPERACIONAL", "USUARIO", "GESTOR"});
+        cbPerfil = new JComboBox<>(new String[]{"ADMIN", "OPERACIONAL"});
         cbPerfil.setBounds(150, 300, 200, 25);
         add(cbPerfil);
 
@@ -94,7 +93,7 @@ public class TelaCadastroFuncionario extends JFrame {
         JLabel lbSenha = new JLabel("Senha:");
         lbSenha.setBounds(20, 370, 100, 25);
         add(lbSenha);
-        tfSenha = new JTextField();
+        tfSenha = new JPasswordField();
         tfSenha.setBounds(150, 370, 200, 25);
         add(tfSenha);
 
@@ -123,7 +122,7 @@ public class TelaCadastroFuncionario extends JFrame {
                 String cargo = tfCargo.getText();
                 Perfil perfil = Perfil.valueOf(cbPerfil.getSelectedItem().toString());
                 double salario = Double.parseDouble(tfSalario.getText());
-                String senha = tfSenha.getText();
+                String senha = new String(tfSenha.getPassword());
                 boolean status = demissao == null;
 
                 Funcionario funcionario = new Funcionario(
