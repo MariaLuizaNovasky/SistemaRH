@@ -21,7 +21,28 @@ npm run build
 npm run preview
 ```
 
-Os módulos web estão implementados como demonstração funcional com dados fictícios. Não há integração com API, banco de dados ou backend Java.
+Os módulos web estão implementados como demonstração funcional com dados fictícios. O cliente do Supabase já está configurado, mas os módulos ainda não leem nem gravam dados no banco.
+
+## Supabase
+
+O frontend se conecta ao projeto Supabase **SistemaRH** pelo cliente em `src/lib/supabase.ts`:
+
+```ts
+import { supabase } from './lib/supabase'
+
+const { data, error } = await supabase.from('nome_da_tabela').select('*')
+```
+
+Para rodar localmente, copie `.env.example` para `.env.local` e preencha:
+
+| Variável | Onde encontrar |
+| --- | --- |
+| `VITE_SUPABASE_URL` | Supabase → Project Settings → API → Project URL |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Supabase → Project Settings → API Keys → Publishable key |
+
+As tabelas do backend Java ficam no esquema privado `rh`, que não é exposto na Data API; por isso o frontend não as acessa diretamente. Para usar dados reais no frontend, crie tabelas ou funções próprias com RLS, ou uma API intermediária.
+
+A chave publicável pode ficar no navegador; a proteção dos dados depende das políticas de RLS de cada tabela. Nunca coloque a chave `service_role`/secret no frontend. Na Vercel, as mesmas variáveis estão configuradas nas configurações do projeto.
 
 ## Design System
 
