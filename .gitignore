@@ -30,3 +30,6 @@ replay_pid*
 /target/
 /out/
 /supabase/.temp/
+
+# Claude Code
+.claude/

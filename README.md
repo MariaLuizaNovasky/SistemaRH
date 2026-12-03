@@ -10,7 +10,7 @@ Sistema de RH completo para gestão de colaboradores, vagas, processos seletivos
 
 ## Java (Swing) + PostgreSQL
 
-O Java usa JDBC. O frontend React em `frontend/` continua em modo demonstrativo, sem acesso ao banco. A migração SQL cria o esquema privado `rh` e as tabelas `funcionario`, `ponto`, `folhaponto`, `folhapagamento`, `folhabeneficio` e `folhadesconto`. Não importa dados do MySQL.
+O Java usa JDBC. O frontend React em `frontend/` tem o cliente do Supabase configurado (veja `frontend/README.md`), mas continua em modo demonstrativo e não acessa o esquema `rh`. A migração SQL cria o esquema privado `rh` e as tabelas `funcionario`, `ponto`, `folhaponto`, `folhapagamento`, `folhabeneficio` e `folhadesconto`. Não importa dados do MySQL.
 
 1. Em um banco PostgreSQL **dedicado a testes**, aplique o SQL em `supabase/migrations/` como administrador. Se usar o Supabase, não adicione o esquema `rh` aos esquemas expostos na Data API.
 2. Execute `database/permissoes.sql` para criar o papel restrito `sistemarh_app`. Defina uma senha forte para esse papel por um canal seguro, por exemplo, no cliente `psql` conectado como administrador: `\password sistemarh_app`. Não use o papel administrador para executar o Java.
