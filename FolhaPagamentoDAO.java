@@ -1,142 +1,91 @@
 package RH;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.Statement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
+import java.sql.*;
+import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
 public class FolhaPagamentoDAO {
-
     public boolean inserir(FolhaPagamento folha) {
-        Connection conn = Bd.conectar();
-        if (conn == null) return false;
-
-        String sqlFolha = "INSERT INTO FolhaPagamento (data, matricula, salario_bruto, salario_liquido) VALUES (?, ?, ?, ?)";
-
-        try {
-            conn.setAutoCommit(false);
-
-            PreparedStatement stmtFolha = conn.prepareStatement(sqlFolha, Statement.RETURN_GENERATED_KEYS);
-            stmtFolha.setDate(1, new java.sql.Date(folha.getData().getTime()));
-            stmtFolha.setInt(2, folha.getFuncionario().getMatricula());
-            stmtFolha.setDouble(3, folha.getSalarioBruto());
-            stmtFolha.setDouble(4, folha.getSalarioLiquido());
-            stmtFolha.executeUpdate();
-
-            ResultSet rs = stmtFolha.getGeneratedKeys();
-            int idFolha = -1;
-            if (rs.next()) {
-                idFolha = rs.getInt(1);
+        String sql = "INSERT INTO folhapagamento (data, matricula, salario_bruto, salario_liquido) VALUES (?, ?, ?, ?) RETURNING id_folha";
+        try (Connection con = Bd.conectar()) {
+            con.setAutoCommit(false);
+            try (PreparedStatement stmt = con.prepareStatement(sql);
+                 PreparedStatement beneficios = con.prepareStatement("INSERT INTO folhabeneficio VALUES (?, ?, ?)");
+                 PreparedStatement descontos = con.prepareStatement("INSERT INTO folhadesconto VALUES (?, ?, ?)")) {
+                stmt.setDate(1, new java.sql.Date(folha.getData().getTime()));
+                stmt.setInt(2, folha.getFuncionario().getMatricula());
+                stmt.setBigDecimal(3, BigDecimal.valueOf(folha.getSalarioBruto()));
+                stmt.setBigDecimal(4, BigDecimal.valueOf(folha.getSalarioLiquido()));
+                int id;
+                try (ResultSet rs = stmt.executeQuery()) {
+                    if (!rs.next()) throw new SQLException("Folha sem identificador.");
+                    id = rs.getInt(1);
+                }
+                if (folha.getBeneficios() != null) for (Beneficios b : folha.getBeneficios()) {
+                    incluir(beneficios, id, b.name(), b.calcularValor(folha.getSalarioBruto()));
+                }
+                if (folha.getDescontos() != null) for (Descontos d : folha.getDescontos()) {
+                    incluir(descontos, id, d.name(), d.calcularValor(folha.getSalarioBruto()));
+                }
+                beneficios.executeBatch();
+                descontos.executeBatch();
+                con.commit();
+                folha.setIdFolha(id);
+                return true;
+            } catch (SQLException | RuntimeException e) {
+                con.rollback();
+                throw e;
             }
-            stmtFolha.close();
-
-            String sqlBenef = "INSERT INTO FolhaBeneficio (id_folha, nome_beneficio, valor) VALUES (?, ?, ?)";
-            PreparedStatement stmtBenef = conn.prepareStatement(sqlBenef);
-            for (Beneficios b : folha.getBeneficios()) {
-                double valor = b.calcularValor(folha.getSalarioBruto());
-                stmtBenef.setInt(1, idFolha);
-                stmtBenef.setString(2, b.name());
-                stmtBenef.setDouble(3, valor);
-                stmtBenef.addBatch();
-            }
-            stmtBenef.executeBatch();
-            stmtBenef.close();
-
-            String sqlDesc = "INSERT INTO FolhaDesconto (id_folha, nome_desconto, valor) VALUES (?, ?, ?)";
-            PreparedStatement stmtDesc = conn.prepareStatement(sqlDesc);
-            for (Descontos d : folha.getDescontos()) {
-                double valor = d.calcularValor(folha.getSalarioBruto());
-                stmtDesc.setInt(1, idFolha);
-                stmtDesc.setString(2, d.name());
-                stmtDesc.setDouble(3, valor);
-                stmtDesc.addBatch();
-            }
-            stmtDesc.executeBatch();
-            stmtDesc.close();
-
-            conn.commit();
-            conn.close();
-            return true;
-
         } catch (SQLException e) {
-            e.printStackTrace();
-            try {
-                if (conn != null) conn.rollback();
-            } catch (SQLException ex) {
-                ex.printStackTrace();
-            }
+            System.err.println("Não foi possível salvar a folha de pagamento.");
             return false;
         }
     }
 
+    private static void incluir(PreparedStatement stmt, int id, String nome, double valor) throws SQLException {
+        stmt.setInt(1, id);
+        stmt.setString(2, nome);
+        stmt.setBigDecimal(3, BigDecimal.valueOf(valor));
+        stmt.addBatch();
+    }
+
     public FolhaPagamento buscarPorFuncionarioMesAno(int matricula, int mes, int ano) {
-        Connection conn = Bd.conectar();
-        FolhaPagamento folha = null;
-
-        String sql = "SELECT * FROM FolhaPagamento WHERE MONTH(data) = ? AND YEAR(data) = ? AND matricula = ?";
-
-        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setInt(1, mes);
-            stmt.setInt(2, ano);
-            stmt.setInt(3, matricula);
-            ResultSet rs = stmt.executeQuery();
-
-            if (rs.next()) {
-                folha = new FolhaPagamento();
+        String sql = "SELECT * FROM folhapagamento WHERE matricula = ? AND data >= ? AND data < ?";
+        LocalDate inicio = LocalDate.of(ano, mes, 1);
+        try (Connection con = Bd.conectar(); PreparedStatement stmt = con.prepareStatement(sql)) {
+            stmt.setInt(1, matricula);
+            stmt.setObject(2, inicio);
+            stmt.setObject(3, inicio.plusMonths(1));
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (!rs.next()) return null;
+                FolhaPagamento folha = new FolhaPagamento();
                 folha.setIdFolha(rs.getInt("id_folha"));
                 folha.setData(rs.getDate("data"));
                 folha.setSalarioBruto(rs.getDouble("salario_bruto"));
+                folha.setBeneficios(itens(con, "SELECT nome_beneficio FROM folhabeneficio WHERE id_folha = ?", folha.getIdFolha(), Beneficios.class));
+                folha.setDescontos(itens(con, "SELECT nome_desconto FROM folhadesconto WHERE id_folha = ?", folha.getIdFolha(), Descontos.class));
                 folha.setSalarioLiquido(rs.getDouble("salario_liquido"));
-
-                folha.setBeneficios(buscarBeneficiosDaFolha(folha.getIdFolha()));
-                folha.setDescontos(buscarDescontosDaFolha(folha.getIdFolha()));
-
-                folha.calcularSalarioLiquido();
-            }
-
-        } catch (Exception e) {
-            e.printStackTrace();
-        }
-
-        return folha;
-    }
-
-    public List<Beneficios> buscarBeneficiosDaFolha(int idFolha) {
-        List<Beneficios> lista = new ArrayList<>();
-        Connection conn = Bd.conectar();
-
-        String sql = "SELECT nome_beneficio FROM FolhaBeneficio WHERE id_folha = ?";
-        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setInt(1, idFolha);
-            ResultSet rs = stmt.executeQuery();
-            while (rs.next()) {
-                lista.add(Beneficios.valueOf(rs.getString("nome_beneficio")));
+                Funcionario funcionario = new Funcionario();
+                funcionario.setMatricula(matricula);
+                folha.setFuncionario(funcionario);
+                return folha;
             }
         } catch (SQLException e) {
-            e.printStackTrace();
+            System.err.println("Não foi possível consultar a folha de pagamento.");
+            return null;
         }
-
-        return lista;
     }
 
-    public List<Descontos> buscarDescontosDaFolha(int idFolha) {
-        List<Descontos> lista = new ArrayList<>();
-        Connection conn = Bd.conectar();
-
-        String sql = "SELECT nome_desconto FROM FolhaDesconto WHERE id_folha = ?";
-        try (PreparedStatement stmt = conn.prepareStatement(sql)) {
-            stmt.setInt(1, idFolha);
-            ResultSet rs = stmt.executeQuery();
-            while (rs.next()) {
-                lista.add(Descontos.valueOf(rs.getString("nome_desconto")));
+    private static <E extends Enum<E>> List<E> itens(Connection con, String sql, int id, Class<E> tipo) throws SQLException {
+        List<E> lista = new ArrayList<>();
+        try (PreparedStatement stmt = con.prepareStatement(sql)) {
+            stmt.setInt(1, id);
+            try (ResultSet rs = stmt.executeQuery()) {
+                while (rs.next()) lista.add(Enum.valueOf(tipo, rs.getString(1)));
             }
-        } catch (SQLException e) {
-            e.printStackTrace();
         }
-
         return lista;
     }
 }

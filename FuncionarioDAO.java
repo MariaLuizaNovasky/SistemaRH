@@ -1,85 +1,83 @@
 package RH;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.SQLException;
-import java.sql.ResultSet;
+import java.sql.*;
+import java.time.LocalDate;
+import java.math.BigDecimal;
 
 public class FuncionarioDAO {
-	
-	
-	 public boolean autenticar(String usuario, String senha) {
-	        Connection conexao = Bd.conectar();
-
-	        if (conexao == null) {
-	            System.out.println("Erro na conexão com o banco.");
-	            return false;
-	        }
-
-	        String sql = "SELECT senha FROM funcionario WHERE cpf = ?";
-
-	        try (PreparedStatement stmt = conexao.prepareStatement(sql)) {
-	            stmt.setString(1, usuario);
-	            ResultSet rs = stmt.executeQuery();
-
-	            if (rs.next()) {
-	                String senhaNoBanco = rs.getString("senha");
-	                return senhaNoBanco.equals(senha);
-	              
-	            } else {
-	                return false; 
-	            }
-
-	        } catch (SQLException e) {
-	            System.out.println("Erro na autenticação: " + e.getMessage());
-	            return false;
-	        }
-	    }
-
- 
-    public boolean salvar(Funcionario funcionario) {
-        Connection conexao = Bd.conectar();
-
-        if (conexao == null) {
-            System.out.println("Erro na conexão com o banco.");
+    public boolean autenticar(String cpf, String senha) {
+        String sql = "SELECT senha_hash FROM funcionario WHERE cpf = ? AND status";
+        try (Connection conexao = Bd.conectar();
+             PreparedStatement stmt = conexao.prepareStatement(sql)) {
+            stmt.setString(1, cpf);
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next() && Senha.confere(senha, rs.getString("senha_hash"));
+            }
+        } catch (SQLException e) {
+            System.err.println("Não foi possível consultar o login.");
             return false;
         }
+    }
 
-        String sql = "INSERT INTO funcionario (nome, cpf, sexo, estado_civil, data_nascimento, data_admissao, data_demissao, cargo, perfil, salario_base, status, matricula, senha)"
-                + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
-
-        try (PreparedStatement stmt = conexao.prepareStatement(sql)) {
+    public boolean salvar(Funcionario funcionario) {
+        String sql = """
+            INSERT INTO funcionario
+            (nome, cpf, sexo, estado_civil, data_nascimento, data_admissao, data_demissao,
+             cargo, perfil, salario_base, status, senha_hash)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING matricula
+            """;
+        try (Connection conexao = Bd.conectar();
+             PreparedStatement stmt = conexao.prepareStatement(sql)) {
             stmt.setString(1, funcionario.getNome());
             stmt.setString(2, funcionario.getCpf());
             stmt.setString(3, funcionario.getSexo().name());
             stmt.setString(4, funcionario.getEstadoCivil().name());
-            stmt.setDate(5, java.sql.Date.valueOf(funcionario.getDataNascimento()));
-
-            if (funcionario.getDataAdmissao() != null) {
-                stmt.setDate(6, java.sql.Date.valueOf(funcionario.getDataAdmissao()));
-            } else {
-                stmt.setNull(6, java.sql.Types.DATE);
-            }
-
-            if (funcionario.getDataDemissao() != null) {
-                stmt.setDate(7, java.sql.Date.valueOf(funcionario.getDataDemissao()));
-            } else {
-                stmt.setNull(7, java.sql.Types.DATE);
-            }
-
+            stmt.setObject(5, funcionario.getDataNascimento());
+            stmt.setObject(6, funcionario.getDataAdmissao());
+            stmt.setObject(7, funcionario.getDataDemissao(), Types.DATE);
             stmt.setString(8, funcionario.getCargo());
             stmt.setString(9, funcionario.getPerfil().name());
-            stmt.setDouble(10, funcionario.getSalarioBase());
+            stmt.setBigDecimal(10, BigDecimal.valueOf(funcionario.getSalarioBase()));
             stmt.setBoolean(11, funcionario.isStatus());
-            stmt.setInt(12, funcionario.getMatricula());
-            stmt.setString(13, funcionario.getSenha());
-
-            int rowsAffected = stmt.executeUpdate();
-            return rowsAffected > 0;
-
+            String senha = funcionario.getSenha();
+            stmt.setString(12, senha == null || senha.isBlank() ? null : Senha.hash(senha));
+            try (ResultSet rs = stmt.executeQuery()) {
+                if (!rs.next()) return false;
+                funcionario.setMatricula(rs.getInt("matricula"));
+                funcionario.setSenha(null);
+                return true;
+            }
         } catch (SQLException e) {
-            System.out.println("Erro ao salvar funcionário: " + e.getMessage());
+            System.err.println("Não foi possível salvar o funcionário.");
             return false;
         }
+    }
+
+    public Funcionario buscarPorMatricula(int matricula) {
+        String sql = "SELECT " + CAMPOS + " FROM funcionario WHERE matricula = ?";
+        try (Connection conexao = Bd.conectar();
+             PreparedStatement stmt = conexao.prepareStatement(sql)) {
+            stmt.setInt(1, matricula);
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next() ? ler(rs) : null;
+            }
+        } catch (SQLException e) {
+            System.err.println("Não foi possível consultar o funcionário.");
+            return null;
+        }
+    }
+
+    static final String CAMPOS = "matricula, nome, cpf, sexo, estado_civil, data_nascimento, "
+        + "data_admissao, data_demissao, cargo, perfil, salario_base, status";
+
+    static Funcionario ler(ResultSet rs) throws SQLException {
+        Funcionario funcionario = new Funcionario(
+            rs.getString("nome"), rs.getString("cpf"), Sexo.valueOf(rs.getString("sexo")),
+            EstadoCivil.valueOf(rs.getString("estado_civil")), rs.getObject("data_nascimento", LocalDate.class),
+            rs.getObject("data_admissao", LocalDate.class), rs.getObject("data_demissao", LocalDate.class),
+            rs.getString("cargo"), Perfil.valueOf(rs.getString("perfil")), rs.getDouble("salario_base"),
+            rs.getBoolean("status"));
+        funcionario.setMatricula(rs.getInt("matricula"));
+        return funcionario;
     }
 }

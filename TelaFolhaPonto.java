@@ -95,7 +95,7 @@ public class TelaFolhaPonto extends JFrame {
             int mes = Integer.parseInt(cbMes.getSelectedItem().toString());
             int ano = Integer.parseInt(tfAno.getText());
 
-            try (Connection con = Bd.getConexao()) {
+            try (Connection con = Bd.conectar()) {
                 PreparedStatement ps = con.prepareStatement("SELECT nome FROM funcionario WHERE matricula = ?");
                 ps.setInt(1, matricula);
                 ResultSet rs = ps.executeQuery();

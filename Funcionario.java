@@ -1,7 +1,7 @@
 package RH;
 
 import java.time.LocalDate;
-import java.util.Random;
+
 
 public class Funcionario {
     private int id;
@@ -35,7 +35,7 @@ public class Funcionario {
         this.perfil = perfil;
         this.salarioBase = salarioBase;
         this.status = status;
-        this.matricula = gerarMatricula();
+
     }
 
     // Getters e Setters
@@ -82,8 +82,5 @@ public class Funcionario {
     public String getSenha() { return senha; }
     public void setSenha(String senha) { this.senha = senha; }
 
-    private int gerarMatricula() {
-        Random random = new Random();
-        return random.nextInt(1_000_000);
-    }
+    public Funcionario() {}
 }

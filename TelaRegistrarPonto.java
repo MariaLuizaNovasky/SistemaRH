@@ -14,8 +14,11 @@ public class TelaRegistrarPonto extends JFrame {
     private JTextField tfData, tfHora, tfMatricula;
     private JButton btBuscar, btEntrada, btSaidaAlmoco, btVoltaAlmoco, btSaidaFinal, btSair, btEditar;
     private String nomeFuncionario = "";
+    private Integer matriculaEncontrada;
+    private final boolean podeEditar;
 
-    public TelaRegistrarPonto() {
+    public TelaRegistrarPonto(Funcionario usuario) {
+        podeEditar = usuario != null && usuario.getPerfil() == Perfil.ADMIN;
     	getContentPane().setFont(new Font("Verdana", Font.PLAIN, 14));
         setTitle("Registro de Ponto");
         setBounds(200, 150, 824, 450);
@@ -27,6 +30,10 @@ public class TelaRegistrarPonto extends JFrame {
         getContentPane().add(lbMatricula);
 
         tfMatricula = new JTextField();
+        if (usuario != null) {
+            tfMatricula.setText(String.valueOf(usuario.getMatricula()));
+            tfMatricula.setEditable(podeEditar);
+        }
         tfMatricula.setBounds(88, 20, 132, 25);
         getContentPane().add(tfMatricula);
 
@@ -92,21 +99,25 @@ public class TelaRegistrarPonto extends JFrame {
     }
 
     private void buscarFuncionario() {
+        matriculaEncontrada = null;
+        nomeFuncionario = "";
+        btEditar.setVisible(false);
         try {
             int matricula = Integer.parseInt(tfMatricula.getText());
-            Connection con = Bd.getConexao();
-            String sql = "SELECT nome, perfil FROM funcionario WHERE matricula = ?";
+            Connection con = Bd.conectar();
+            String sql = "SELECT nome FROM funcionario WHERE matricula = ?";
             PreparedStatement stmt = con.prepareStatement(sql);
             stmt.setInt(1, matricula);
             ResultSet rs = stmt.executeQuery();
 
             if (rs.next()) {
                 nomeFuncionario = rs.getString("nome");
-                String perfil = rs.getString("perfil");
+                matriculaEncontrada = matricula;
                 lbNome.setText("Funcionário: " + nomeFuncionario);
-                btEditar.setVisible(perfil.equalsIgnoreCase("ADMIN") || perfil.equalsIgnoreCase("GESTOR"));
+                btEditar.setVisible(podeEditar);
             } else {
                 nomeFuncionario = "";
+                matriculaEncontrada = null;
                 lbNome.setText("Funcionário não encontrado.");
                 btEditar.setVisible(false);
             }
@@ -128,6 +139,10 @@ public class TelaRegistrarPonto extends JFrame {
 
         try {
             int matricula = Integer.parseInt(tfMatricula.getText());
+            if (matriculaEncontrada == null || matricula != matriculaEncontrada) {
+                JOptionPane.showMessageDialog(this, "Busque novamente a matrícula informada.");
+                return;
+            }
             LocalTime horaAtual = LocalTime.now();
             RegistrarPonto ponto = new RegistrarPonto(matricula);
 
@@ -150,6 +165,6 @@ public class TelaRegistrarPonto extends JFrame {
     }
 
     public static void main(String[] args) {
-        new TelaRegistrarPonto().setVisible(true);
+        TelaLogin.main(args);
     }
 }

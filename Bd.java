@@ -2,45 +2,50 @@ package RH;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
+import java.util.Properties;
 
 public class Bd {
-    private static final String DRIVER = "com.mysql.cj.jdbc.Driver";
-    private static final String URL = "jdbc:mysql://localhost:3306/sistema_rh";
-    private static final String USER = "root"; 
-    private static final String PASSWORD = ""; 
-
-    
-    public static Connection conectar() {
-        try {
-            Class.forName(DRIVER); 
-            return DriverManager.getConnection(URL, USER, PASSWORD);
-        } catch (ClassNotFoundException e) {
-            System.out.println("Driver não encontrado!\n" + e.toString());
-            return null;
-        } catch (SQLException e) {
-            System.out.println("Erro ao conectar ao banco de dados:\n" + e.toString());
-            return null;
+    public static Connection conectar() throws SQLException {
+        String url = obrigatoria("RH_DB_URL");
+        if (!url.startsWith("jdbc:postgresql://") || url.indexOf('?') >= 0) {
+            throw new SQLException("RH_DB_URL deve ser uma URL JDBC PostgreSQL sem parâmetros ou credenciais.");
         }
+        Properties config = new Properties();
+        config.setProperty("user", obrigatoria("RH_DB_USER"));
+        config.setProperty("password", obrigatoria("RH_DB_PASSWORD"));
+        config.setProperty("currentSchema", "rh");
+        config.setProperty("sslmode", "verify-full");
+        config.setProperty("connectTimeout", "10");
+        String certificado = System.getenv("RH_DB_SSL_ROOT_CERT");
+        if (certificado != null && !certificado.isBlank()) {
+            config.setProperty("sslrootcert", certificado);
+        } else {
+            config.setProperty("sslfactory", "org.postgresql.ssl.DefaultJavaSSLFactory");
+        }
+        return DriverManager.getConnection(url, config);
     }
 
-  
-    public static void desconectar(Connection conexao) {
-        if (conexao != null) {
-            try {
-                conexao.close();
-            } catch (SQLException e) {
-                System.out.println("Erro ao desconectar do banco de dados:\n" + e.toString());
-            }
+    private static String obrigatoria(String nome) throws SQLException {
+        String valor = System.getenv(nome);
+        if (valor == null || valor.isBlank()) {
+            throw new SQLException("Configure a variável de ambiente " + nome + ".");
         }
+        return valor;
     }
-
 
     public static void main(String[] args) {
-        Connection conexao = conectar();
-        if (conexao != null) {
-            System.out.println("Conexão realizada com sucesso!");
-            desconectar(conexao);
+        try (Connection conexao = conectar();
+             Statement stmt = conexao.createStatement();
+             ResultSet rs = stmt.executeQuery("select count(*) from rh.funcionario where false")) {
+            if (!rs.next()) throw new SQLException("O banco não respondeu ao teste.");
+            System.out.println("Conexão PostgreSQL e acesso ao esquema rh verificados.");
+        } catch (SQLException e) {
+            System.err.println("Conexão não verificada: " + (e.getSQLState() == null
+                ? e.getMessage() : "SQLSTATE " + e.getSQLState()));
+            System.exit(1);
         }
     }
 }
