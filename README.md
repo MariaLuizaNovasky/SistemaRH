@@ -1,38 +1,87 @@
-💼 Sistema de RH (Recursos Humanos)
-Sistema de RH completo para gestão de colaboradores, vagas, processos seletivos, folha de pagamento e muito mais. Desenvolvido para otimizar e automatizar os processos do departamento de Recursos Humanos de pequenas, médias ou grandes empresas.
+# 💼 SistemaRH
 
-🔧 Funcionalidades principais
-📋 Cadastro de colaboradores: Gerencie dados pessoais, contratuais e históricos profissionais.
-🧾 Folha de pagamento: Geração automatizada de holerites, descontos, benefícios e encargos.
-📅 Gestão de ponto: Controle de jornada, banco de horas e relatórios de frequência.
-🏖️ Controle de férias e licenças: Planejamento e registro de ausências conforme legislação.
-🔐 Controle de acesso por perfil: Garantia de segurança e confidencialidade de dados.
+Plataforma de gestão de pessoas que reúne colaboradores, cargos, departamentos, folha de pagamento, ponto, férias e benefícios em uma interface web.
 
-## Java (Swing) + PostgreSQL
+Projeto pessoal desenvolvido para aprimorar conhecimentos em tecnologia e organização de processos de Recursos Humanos, com foco em navegação clara e padronização visual.
 
-O Java usa JDBC. O frontend React em `frontend/` tem o cliente do Supabase configurado (veja `frontend/README.md`), mas continua em modo demonstrativo e não acessa o esquema `rh`. A migração SQL cria o esquema privado `rh` e as tabelas `funcionario`, `ponto`, `folhaponto`, `folhapagamento`, `folhabeneficio` e `folhadesconto`. Não importa dados do MySQL.
+🔗 **[Acessar o sistema](https://sistema-rh-lime.vercel.app/)**
 
-1. Em um banco PostgreSQL **dedicado a testes**, aplique o SQL em `supabase/migrations/` como administrador. Se usar o Supabase, não adicione o esquema `rh` aos esquemas expostos na Data API.
-2. Execute `database/permissoes.sql` para criar o papel restrito `sistemarh_app`. Defina uma senha forte para esse papel por um canal seguro, por exemplo, no cliente `psql` conectado como administrador: `\password sistemarh_app`. Não use o papel administrador para executar o Java.
-3. Configure as variáveis de ambiente na sessão que executa o Java. Exemplo no PowerShell:
+> Ambiente demonstrativo com dados fictícios, login simulado e armazenamento no navegador. Os cálculos e documentos apresentados são exemplos para demonstração.
 
-```powershell
-$env:RH_DB_URL = "jdbc:postgresql://HOST:5432/NOME_DO_BANCO"
-$env:RH_DB_USER = "sistemarh_app"
-$env:RH_DB_PASSWORD = Read-Host "Senha do papel do banco" -MaskInput
-# Se o provedor exigir uma CA específica, use o certificado oficial do provedor:
-# $env:RH_DB_SSL_ROOT_CERT = "C:\certificados\ca-postgres.crt"
-```
+## 🔧 Principais funcionalidades
 
-Para o [Supabase](https://supabase.com/docs/guides/database/connecting-to-postgres), consulte **Connect**. Use conexão direta (IPv6) ou **Session pooler** se estiver em IPv4; no pooler, o formato de usuário é `sistemarh_app.REFERENCIA_DO_PROJETO`. Use o host e a porta apresentados no painel. Em outro serviço PostgreSQL, como o Neon, use o endpoint direto e os dados do próprio provedor. O Java valida TLS e o hostname (`verify-full`). A URL não leva senha ou parâmetros.
+- **Visão geral:** indicadores de colaboradores, presença, ausências, pendências e atividades recentes.
+- **Colaboradores:** cadastro, edição, consulta e desligamento, com pesquisa, filtros e exportação CSV.
+- **Cargos e departamentos:** organização de áreas, cargos, gestores, centros de custo e faixas salariais.
+- **Folha de pagamento:** consulta por competência, lançamentos, histórico e fluxo demonstrativo de conferência, aprovação e fechamento.
+- **Documentos da folha:** visualização, impressão e exportação de demonstrativos de pagamento.
+- **Gestão de ponto:** marcações demonstrativas, espelho de ponto, escalas, jornadas e solicitações de ajuste.
+- **Férias e ausências:** solicitações, aprovação, rejeição, calendário, saldos e histórico.
+- **Benefícios:** catálogo, fornecedores e gestão de concessões por colaborador.
+- **Relatórios:** filtros por categoria, período e departamento, com prévia e opções de exportação.
+- **Configurações:** preferências de aparência e simulação de dados empresariais, usuários e perfis.
 
-Com JDK 17+ e Maven, rode na raiz:
+## 🎨 Interface
 
-```powershell
-mvn compile exec:java "-Dexec.mainClass=RH.Bd"
-mvn compile exec:java "-Dexec.mainClass=RH.TelaLogin"
-```
+- Temas claro e escuro.
+- Menu lateral e navegação por abas.
+- Pesquisa de módulos.
+- Listagens com filtros e ordenação.
+- Componentes e padrões visuais consistentes.
+- Perfis demonstrativos administrativo e operacional.
 
-Para criar um usuário fictício inicial, rode `mvn compile` e execute em um terminal interativo `java -cp "target/classes;CAMINHO_DO_DRIVER_JDBC.jar" RH.Main` (no Linux/macOS, use `:` em vez de `;`). Informe o perfil `ADMIN` para testar o menu administrativo. O terminal pede a senha sem exibi-la; use a matrícula retornada para acessar o Swing. Sem senha, o registro não pode autenticar. O teste de integração em `tests/SmokePostgres.java` insere dados fictícios e deve ser executado apenas em banco descartável.
+## 💻 Tecnologias
 
-**Não coloque CPFs, senhas ou folhas reais nesta versão.** O Swing ainda usa uma credencial JDBC compartilhada e não tem autorização no servidor por usuário. Antes de disponibilizar dados reais, coloque o banco atrás de uma API Java com autenticação, permissões por perfil, auditoria e política de backups. Os cálculos existentes da folha são demonstrativos.
+| Camada | Tecnologias |
+| --- | --- |
+| Frontend web | React, TypeScript e Vite |
+| Estilização | Bootstrap e Bootstrap Icons |
+| Navegação | React Router |
+| Documentos e arquivos | jsPDF, AutoTable, PDF.js e JSZip |
+| Armazenamento demonstrativo | localStorage |
+| Aplicação desktop | Java, Swing, JDBC e Maven |
+| Banco da aplicação Java | PostgreSQL |
+| Cliente de dados preparado no frontend | Supabase JS |
+| Hospedagem web | Vercel |
+
+A interface web funciona de forma independente da aplicação Java. Os módulos demonstrativos ainda não consultam nem gravam informações no banco de dados.
+
+## 🌐 Como testar
+
+Acesse **[SistemaRH](https://sistema-rh-lime.vercel.app/)** e utilize uma das contas demonstrativas:
+
+| Perfil | Usuário | Senha |
+| --- | --- | --- |
+| Administrativo | `admin` | `demo123` |
+| Operacional | `operacional` | `demo123` |
+
+O login e as permissões são simulados para apresentar os diferentes fluxos da interface.
+
+## 📷 Telas do projeto
+
+### Visão geral
+Painel com indicadores, atividades recentes e distribuição de colaboradores por área.
+
+<!-- ![Visão geral](docs/images/visao-geral.webp) -->
+
+### Colaboradores
+Diretório com pesquisa, filtros e ações de consulta e edição.
+
+<!-- ![Colaboradores](docs/images/colaboradores.webp) -->
+
+### Demonstrativo de pagamento
+Documento de exemplo com vencimentos, descontos e resumo financeiro.
+
+<!-- ![Demonstrativo de pagamento](docs/images/demonstrativo-pagamento.webp) -->
+
+## 🚧 Status do projeto
+
+Em desenvolvimento, com demonstração web disponível.
+
+Os dados são fictícios e as alterações ficam armazenadas no navegador. Os cálculos de folha são simplificados e os documentos gerados não possuem validade trabalhista. A integração da interface com uma API e autenticação real está prevista como evolução do projeto.
+
+## 👩‍💻 Autora
+
+**Maria Luiza Novasky**
+
+[GitHub](https://github.com/MariaLuizaNovasky) · [LinkedIn](https://www.linkedin.com/in/marialuizanovasky/)
