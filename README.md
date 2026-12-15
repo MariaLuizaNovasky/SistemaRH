@@ -60,17 +60,13 @@ O login e as permissões são simulados para apresentar os diferentes fluxos da 
 ## 📷 Telas do projeto
 
 ### Visão geral
-Painel com indicadores, atividades recentes e distribuição de colaboradores por área.
-
-<!-- ![Visão geral](docs/images/visao-geral.webp) -->
+![Painel de visão geral](docs/images/visao-geral.webp)
 
 ### Colaboradores
-Diretório com pesquisa, filtros e ações de consulta e edição.
-
-<!-- ![Colaboradores](docs/images/colaboradores.webp) -->
+![Gestão de colaboradores](docs/images/colaboradores.webp)
 
 ### Demonstrativo de pagamento
-Documento de exemplo com vencimentos, descontos e resumo financeiro.
+![Demonstrativo de pagamento com dados fictícios](docs/images/demonstrativo-pagamento.webp)
 
 <!-- ![Demonstrativo de pagamento](docs/images/demonstrativo-pagamento.webp) -->
 
