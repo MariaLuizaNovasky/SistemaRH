@@ -59,11 +59,9 @@ O login e as permissões são simulados para apresentar os diferentes fluxos da 
 
 ## 📷 Telas do projeto
 
-### Visão geral
+### Acesso ao sistema
 
-Painel com indicadores, atividades recentes e distribuição dos colaboradores por área.
-
-![Painel de visão geral do SistemaRH](Vis%C3%A3o%20Geral.png)
+![Tela de acesso demonstrativo](Login.png)
 
 ### Colaboradores
 
@@ -84,11 +82,13 @@ Exemplo de documento gerado com vencimentos, descontos e resumo financeiro fict�
 <img src="Imprimir.png" alt="Demonstrativo de pagamento com dados fictícios" width="650">
 
 <details>
-<summary>Ver tela de acesso e opções de exportação</summary>
+<summary>Ver tela de visão geral e opções de exportação</summary>
 
-### Acesso ao sistema
+### Visão geral
 
-![Tela de acesso demonstrativo](Login.png)
+Painel com indicadores, atividades recentes e distribuição dos colaboradores por área.
+
+![Painel de visão geral do SistemaRH](Vis%C3%A3o%20Geral.png)
 
 ### Exportação de documentos
 
