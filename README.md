@@ -60,15 +60,41 @@ O login e as permissões são simulados para apresentar os diferentes fluxos da 
 ## 📷 Telas do projeto
 
 ### Visão geral
-![Painel de visão geral](docs/images/visao-geral.webp)
+
+Painel com indicadores, atividades recentes e distribuição dos colaboradores por área.
+
+![Painel de visão geral do SistemaRH](Vis%C3%A3o%20Geral.png)
 
 ### Colaboradores
-![Gestão de colaboradores](docs/images/colaboradores.webp)
+
+Diretório com pesquisa, filtros e ações de consulta e edição dos registros.
+
+![Gestão de colaboradores](colaboradores.png)
+
+### Relatórios
+
+Central com filtros, prévia dos resultados e opções de exportação.
+
+![Central de relatórios](Relatorios.png)
 
 ### Demonstrativo de pagamento
-![Demonstrativo de pagamento com dados fictícios](docs/images/demonstrativo-pagamento.webp)
 
-<!-- ![Demonstrativo de pagamento](docs/images/demonstrativo-pagamento.webp) -->
+Exemplo de documento gerado com vencimentos, descontos e resumo financeiro fictícios.
+
+<img src="Imprimir.png" alt="Demonstrativo de pagamento com dados fictícios" width="650">
+
+<details>
+<summary>Ver tela de acesso e opções de exportação</summary>
+
+### Acesso ao sistema
+
+![Tela de acesso demonstrativo](Login.png)
+
+### Exportação de documentos
+
+![Opções de exportação de documentos da folha](Exportar.png)
+
+</details>
 
 ## 🚧 Status do projeto
 
