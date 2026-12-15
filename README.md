@@ -2,7 +2,7 @@
 
 Plataforma de gestão de pessoas que reúne colaboradores, cargos, departamentos, folha de pagamento, ponto, férias e benefícios em uma interface web.
 
-Projeto pessoal desenvolvido para aprimorar conhecimentos em tecnologia e organização de processos de Recursos Humanos, com foco em navegação clara e padronização visual.
+Projeto desenvolvido para aprimorar conhecimentos em tecnologia e organização de processos de Recursos Humanos, com foco em navegação clara e padronização visual.
 
 🔗 **[Acessar o sistema](https://sistema-rh-lime.vercel.app/)**
 
@@ -101,9 +101,3 @@ Exemplo de documento gerado com vencimentos, descontos e resumo financeiro fict�
 Em desenvolvimento, com demonstração web disponível.
 
 Os dados são fictícios e as alterações ficam armazenadas no navegador. Os cálculos de folha são simplificados e os documentos gerados não possuem validade trabalhista. A integração da interface com uma API e autenticação real está prevista como evolução do projeto.
-
-## 👩‍💻 Autora
-
-**Maria Luiza Novasky**
-
-[GitHub](https://github.com/MariaLuizaNovasky) · [LinkedIn](https://www.linkedin.com/in/marialuizanovasky/)
